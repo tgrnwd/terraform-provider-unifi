@@ -673,11 +673,7 @@ func (r *portProfileResource) setResourceData(
 
 	model.Dot1XIdleTimeout = types.Int64PointerValue(portProfile.Dot1XIDleTimeout)
 
-	if portProfile.Forward == "" {
-		model.Forward = types.StringValue("native")
-	} else {
-		model.Forward = types.StringValue(portProfile.Forward)
-	}
+	model.Forward = resolveForward(portProfile.Forward, model.Forward)
 
 	model.FullDuplex = types.BoolValue(portProfile.FullDuplex)
 
@@ -812,4 +808,14 @@ func (r *portProfileResource) applyPlanToState(
 		state.VoiceNetworkConfID = plan.VoiceNetworkConfID
 	}
 	// Apply other fields as needed...
+}
+
+func resolveForward(apiForward string, currentForward types.String) types.String {
+	if apiForward == "" {
+		if currentForward.IsNull() || currentForward.IsUnknown() {
+			return types.StringValue("native")
+		}
+		return currentForward
+	}
+	return types.StringValue(apiForward)
 }
