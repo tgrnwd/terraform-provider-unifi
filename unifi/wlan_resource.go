@@ -817,7 +817,7 @@ func (r *wlanFrameworkResource) planToWLAN(
 		GroupRekey:         util.Ptr[int64](3600),
 		DTIMMode:           "default",
 		WPAEnc:             "ccmp",
-		WPAMode:            "wpa2",
+		WPAMode:            wpaMode(plan.WPA3Support, plan.WPA3Transition),
 		NameCombineEnabled: true,
 	}
 
@@ -1110,4 +1110,11 @@ func (r *wlanFrameworkResource) wlanToModel(
 	}
 
 	return diags
+}
+
+func wpaMode(wpa3Support, wpa3Transition types.Bool) string {
+	if wpa3Support.ValueBool() && !wpa3Transition.ValueBool() {
+		return "wpa3"
+	}
+	return "wpa2"
 }
