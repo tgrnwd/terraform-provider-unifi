@@ -969,6 +969,8 @@ func (r *wlanFrameworkResource) wlanToModel(
 	model.MulticastEnhance = types.BoolValue(wlan.MulticastEnhanceEnabled)
 
 	// Handle MAC filter
+	// When MAC filter is disabled, normalize list to empty set (not null)
+	// to match Terraform's default behavior and prevent perpetual drift
 	macFilterEnabled := types.BoolValue(wlan.MACFilterEnabled)
 	macFilterPolicy := types.StringValue("deny")
 	if wlan.MACFilterPolicy != "" {
@@ -985,7 +987,7 @@ func (r *wlanFrameworkResource) wlanToModel(
 		macFilterList, d = types.SetValue(types.StringType, macValues)
 		diags.Append(d...)
 	} else {
-		macFilterList = types.SetNull(types.StringType)
+		macFilterList = normalizeMacFilterList(len(wlan.MACFilterList))
 	}
 
 	macFilterObj, d := types.ObjectValue(
@@ -1117,4 +1119,11 @@ func wpaMode(wpa3Support, wpa3Transition types.Bool) string {
 		return "wpa3"
 	}
 	return "wpa2"
+}
+
+func normalizeMacFilterList(macFilterCount int) types.Set {
+	if macFilterCount > 0 {
+		panic("normalizeMacFilterList should only be called with empty MAC filter list")
+	}
+	return types.SetValueMust(types.StringType, []attr.Value{})
 }
